@@ -1,5 +1,12 @@
 # Changelog
 
+## Fork, unreleased
+
+- The Toolbar Sorter window and the folder strips use KSP's own graphics, font and text colors, so they look like other KSP windows and
+  follow UI themes such as ZTheme.
+- Plainer: no banner title bars, count badges or all-capitals labels. Every function is still there.
+- Folder strips have a plain dark background; the folder's color stays on its icon.
+
 ## 0.2.1 (not released yet)
 
 - Fixed: a button could show up in a scene its mod leaves it out of (KRASH in

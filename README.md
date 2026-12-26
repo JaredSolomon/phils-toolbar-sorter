@@ -1,5 +1,9 @@
 # Phil's Toolbar Sorter
 
+> **This is a fork** of [phillipnutt/phils-toolbar-sorter](https://github.com/phillipnutt/phils-toolbar-sorter) with KSP-style windows,
+> also written by Claude. The features are Phil Nutt's. It installs in place of the original, in the same folder,
+> and uses the same saves; don't install both. On Linux, `Tools/build.sh` builds it.
+
 > **This mod was written by an AI.** Every line of code and these docs were
 > written by Claude, Anthropic's AI, at Phil Nutt's direction. Phil designed it
 > and play-tests it, but he isn't a programmer and no human has reviewed the

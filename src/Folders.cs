@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using KSP.UI;
 using KSP.UI.Screens;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -189,10 +190,10 @@ namespace PhilsToolbarSorter
             l.Strip = Ui.Node(canvas.rootCanvas.transform, "PhilsToolbarSorterFolder");
             l.Strip.anchorMin = l.Strip.anchorMax = new Vector2(0.5f, 0.5f);
             l.Strip.pivot = new Vector2(0, 1);
-            Ui.Box(l.Strip, Look.Round(Look.KspBar, Look.FolderColor(f.Color), 6), raycast: true);
+            Ui.Box(l.Strip, Look.Backing, raycast: true);
+            Ui.Box(Ui.Node(l.Strip, "Frame").Stretch(), Look.Window);
             l.StripHover = l.Strip.gameObject.AddComponent<HoverRelay>();
-            Text title = Ui.Label(Ui.Node(l.Strip, "Name").At(Pad + 2, 1, 200, TitleH), f.Name, Look.Display, 13, Look.FolderColor(f.Color));
-            title.horizontalOverflow = HorizontalWrapMode.Overflow;
+            TextMeshProUGUI title = Ui.Label(Ui.Node(l.Strip, "Name").At(Pad + 2, 1, 200, TitleH), f.Name, 13, Look.FolderColor(f.Color));
             RectTransform items = Ui.Node(l.Strip, "Buttons");
 
             // Borrow the buttons that are in the folder and belong in this scene, in the folder's order.
@@ -215,7 +216,7 @@ namespace PhilsToolbarSorter
             bool upright = ApplicationLauncher.Instance != null && ApplicationLauncher.Instance.IsPositionedAtTop;
             int n = Mathf.Max(1, l.Lent.Count);
             float w = upright ? n * cell.x + (n - 1) * Gap : cell.x, h = upright ? cell.y : n * cell.y + (n - 1) * Gap;
-            float stripW = Mathf.Max(w + 2 * Pad, title.preferredWidth + 2 * Pad + 4), stripH = TitleH + h + 2 * Pad;
+            float stripW = Mathf.Max(w + 2 * Pad, Ui.TextWidth(title) + 2 * Pad + 4), stripH = TitleH + h + 2 * Pad;
             l.Strip.sizeDelta = new Vector2(stripW, stripH);
             items.At((stripW - w) / 2, TitleH + Pad, w, h);
             for (int i = 0; i < l.Lent.Count; i++)
@@ -230,7 +231,7 @@ namespace PhilsToolbarSorter
                 b.Seen.Button.gameObject.SetActive(true);
             }
             if (l.Lent.Count == 0)
-                Ui.Label(Ui.Node(items, "Empty").Stretch(), "Empty", Look.Body, 11, Look.Ink3, TextAnchor.MiddleCenter);
+                Ui.Label(Ui.Node(items, "Empty").Stretch(), "Empty", 11, Look.Ink3, TextAlignmentOptions.Center);
             l.Away = 0;
             Place(l);
             l.Strip.SetAsLastSibling();

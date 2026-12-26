@@ -291,7 +291,7 @@ public class TBSCheck : MonoBehaviour
         Check(RowObject("FolderRow:" + f.Id) != null, "folder has a row in the window");
         Transform settings = WindowContent()?.Find("FolderSettings");
         Check(settings != null, "a new folder opens its settings");
-        InputField nameField = settings?.Find("Name")?.GetComponent<InputField>();
+        TMPro.TMP_InputField nameField = settings?.Find("Name")?.GetComponent<TMPro.TMP_InputField>();
         Check(nameField != null, "settings have a name field");
         if (nameField != null) { nameField.text = "Settings"; nameField.onEndEdit.Invoke("Settings"); }
         yield return new WaitForSeconds(0.5f);

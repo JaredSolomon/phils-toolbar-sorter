@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using KSP.UI;
 using KSP.UI.Screens;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -16,11 +17,11 @@ namespace PhilsToolbarSorter
     // bar. The eye hides or shows a button. Folders: "New folder" makes one; the arrow on a
     // folder row shows the buttons in it; the pencil opens its settings (name, color, opens
     // on hover or on click, delete). Pointing at a row lights up its button on the bar.
-    // Built from plain Unity UI pieces in the look Phil's mods share (see Look and Ui).
+    // Built from plain Unity UI pieces in KSP's own look (see Skin, Look and Ui).
     public class SorterWindow
     {
-        const float W = 386, TitleH = 46, SubH = 40, FootH = 28, RowH = 36, SepH = 18, EmptyH = 30, EditH = 118, Pad = 6, ScrollW = 10, MaxListH = 560, Indent = 24;
-        const float RowW = W - 2 - ScrollW - 2 * Pad;
+        const float W = 400, TitleH = Ui.TitleH, SubH = 34, FootH = 30, RowH = 36, SepH = 18, EmptyH = 30, EditH = 118, Pad = 4, ScrollW = Ui.BarW + 2, MaxListH = 560, Indent = 24;
+        const float RowW = W - 16 - ScrollW - 2 * Pad;
         const string LockId = "PhilsToolbarSorterWindow", TypingLockId = "PhilsToolbarSorterTyping";
 
         // While the mouse is over the window: no clicking things behind it, and the
@@ -56,7 +57,7 @@ namespace PhilsToolbarSorter
 
         readonly ToolbarSorter sorter;
         RectTransform root, listArea, viewport, content, ghost, dropLine, ring;
-        Text pillText, eyebrow, emptyText;
+        TextMeshProUGUI sceneText, emptyText;
         Btn close, newFolder;
         DragMove move;
         readonly List<RowView> views = new List<RowView>();
@@ -64,7 +65,7 @@ namespace PhilsToolbarSorter
         readonly HashSet<string> expanded = new HashSet<string>();
         string editing;                     // the folder whose settings are open
         bool confirmDelete;
-        InputField nameField;
+        TMP_InputField nameField;
         string shownKey;
         bool upright, uiHidden, locked, typingLocked;
         float winH;
@@ -139,45 +140,23 @@ namespace PhilsToolbarSorter
         void Build()
         {
             Look.Init();
-            rowHover = Look.Round(Look.Panel3, Look.Panel3, 7);
-            folderLit = Look.Round(Look.Wash(Look.Panel), Look.Amber, 7);
+            rowHover = Look.Button.Normal;
+            folderLit = Look.Round(Look.Fade(Look.Accent, 0.15f), Look.Accent, 4);
             Canvas canvas = UIMasterController.Instance.dialogCanvas;
             root = Ui.Node(canvas.transform, "PhilsToolbarSorter");
             root.anchorMin = root.anchorMax = root.pivot = new Vector2(0.5f, 0.5f);
             winH = TitleH + SubH + 200 + FootH;
             root.sizeDelta = new Vector2(W, winH);
-            Ui.Box(root, Look.Round(Look.Panel, Look.Line, 10), raycast: true);
-
-            // Title bar: drags the window.
-            Ui.Slab(root, "TitleBar", 1, 1, W - 2, TitleH - 1, Look.Panel2, 9, Ui.Corners.Top);
-            Ui.Solid(Ui.Node(root, "TitleLine").At(1, TitleH - 1, W - 2, 1), Look.Line);
-            RectTransform handle = Ui.Node(root, "Drag").At(0, 0, W, TitleH);
-            Ui.Solid(handle, Color.clear, raycast: true);
-            move = handle.gameObject.AddComponent<DragMove>();
-            move.Target = root;
-            Ui.Picture(Ui.Node(root, "Logo").At(13, 11, 24, 24), Look.Logo, Color.white);
-            Ui.Label(Ui.Node(root, "Title").At(45, 0, 230, TitleH),
-                $"<color={Look.Html(Look.Ink3)}>Phil's</color> <b>Toolbar Sorter</b>", Look.Display, 18, Look.Ink);
-            RectTransform pill = Ui.Node(root, "Count").At(W - 48 - 84, 11, 84, 24);
-            Ui.Box(pill, Look.Round(Look.Panel3, Look.Panel3, 11));
-            pillText = Ui.Label(Ui.Node(pill, "Text").Stretch(), "", Look.Display, 14, Look.Ink2, TextAnchor.MiddleCenter);
-            close = Btn.Make(root, "Close", W - 38, 8, 30, 30, () => sorter.CloseFromWindow())
-                .Skin(null, Look.Round(Look.Panel3, Look.Panel3, 6)).Colors(Look.Ink2, Look.Ink, Look.Ink).WithGlyph(Look.Cross, 12);
+            move = Ui.Frame(root, "Toolbar Sorter", W, () => sorter.CloseFromWindow(), out close);
 
             // Which scene's setup this is, and a new folder.
-            eyebrow = Ui.Label(Ui.Node(root, "Scene").At(14, TitleH, W - 28 - 124, SubH), "", Look.Body, 11, Look.Ink3);
-            newFolder = Btn.Make(root, "NewFolder", W - 14 - 118, TitleH + 6, 118, 28, MakeFolder)
-                .Skin(Look.Round(Look.Panel2, Look.Line2, 7), Look.Round(Look.Panel3, Look.AmberLine, 7))
-                .Colors(Look.Ink2, Look.Ink, Look.Ink).WithLabel("New folder", Look.Body, 13);
-            newFolder.Label.rectTransform.Stretch(22, 0, 0, 0);
-            Ui.Picture(Ui.Node(newFolder.Rt, "Plus").At(12, 9, 10, 10), Look.Plus, Look.Amber);
-            Ui.Solid(Ui.Node(root, "SubLine").At(1, TitleH + SubH - 1, W - 2, 1), Look.Line);
+            sceneText = Ui.Label(Ui.Node(root, "Scene").At(14, TitleH, W - 28 - 120, 28), "", 13, Look.Ink2);
+            newFolder = Btn.Make(root, "NewFolder", W - 8 - 112, TitleH + 1, 112, 26, MakeFolder).WithLabel("New folder", 13);
 
             BuildList();
 
             // What you can do, along the bottom.
-            Ui.Solid(Ui.Node(root, "FootLine").At(1, 0, W - 2, 1), Look.Line).rectTransform.name = "FootLine";
-            Ui.Label(Ui.Node(root, "Hint").At(14, 0, W - 28, FootH), "Drag to move, or onto a folder  ·  eye to hide", Look.Body, 12, Look.Ink3);
+            Ui.Label(Ui.Node(root, "Hint").At(14, 0, W - 28, FootH), "Drag to move, or onto a folder  ·  eye to hide", 12, Look.Ink2);
 
             root.anchoredPosition = Clamped(sorter.Setup.WindowPosition ?? DefaultPosition());
             root.SetAsLastSibling();
@@ -186,49 +165,11 @@ namespace PhilsToolbarSorter
 
         void BuildList()
         {
-            listArea = Ui.Node(root, "List").At(1, TitleH + SubH, W - 2, 100);
-            ScrollRect scroll = listArea.gameObject.AddComponent<ScrollRect>();
-            scroll.horizontal = false;
-            scroll.vertical = true;
-            scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.inertia = false;
-            scroll.scrollSensitivity = 30;
+            listArea = Ui.Node(root, "List").At(8, TitleH + SubH, W - 16, 100);
+            Ui.Box(listArea, Look.Well);
+            Ui.Scroll(listArea, out viewport, out content);
 
-            viewport = Ui.Node(listArea, "Viewport").Stretch(0, 0, ScrollW, 0);
-            Ui.Solid(viewport, Color.clear, raycast: true);    // so the wheel scrolls over gaps too
-            viewport.gameObject.AddComponent<RectMask2D>();
-            content = Ui.Node(viewport, "Content");
-            content.anchorMin = new Vector2(0, 1);
-            content.anchorMax = new Vector2(1, 1);
-            content.pivot = new Vector2(0.5f, 1);
-            content.anchoredPosition = Vector2.zero;
-            content.sizeDelta = Vector2.zero;
-
-            RectTransform bar = Ui.Node(listArea, "Scrollbar");
-            bar.anchorMin = new Vector2(1, 0);
-            bar.anchorMax = new Vector2(1, 1);
-            bar.pivot = new Vector2(1, 0.5f);
-            bar.offsetMin = new Vector2(-8, 8);
-            bar.offsetMax = new Vector2(-2, -8);
-            Ui.Box(bar, Look.Round(Look.Panel2, Look.Panel2, 2), raycast: true);
-            RectTransform knob = Ui.Node(bar, "Handle");
-            knob.offsetMin = knob.offsetMax = Vector2.zero;
-            Image knobImg = Ui.Box(knob, Look.Round(Look.Line2, Look.Line2, 2), raycast: true);
-            Scrollbar sb = bar.gameObject.AddComponent<Scrollbar>();
-            sb.transition = Selectable.Transition.None;
-            sb.targetGraphic = knobImg;
-            sb.handleRect = knob;
-            sb.direction = Scrollbar.Direction.BottomToTop;
-            var nav = sb.navigation;
-            nav.mode = Navigation.Mode.None;
-            sb.navigation = nav;
-
-            scroll.viewport = viewport;
-            scroll.content = content;
-            scroll.verticalScrollbar = sb;
-            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
-
-            emptyText = Ui.Label(Ui.Node(listArea, "Empty").Stretch(20, 20, 20, 20), "", Look.Body, 14, Look.Ink3, TextAnchor.MiddleCenter);
+            emptyText = Ui.Label(Ui.Node(listArea, "Empty").Stretch(20, 20, 20, 20), "", 14, Look.Ink2, TextAlignmentOptions.Center);
         }
 
         // Near the right-hand edge, where the toolbar is.
@@ -358,17 +299,16 @@ namespace PhilsToolbarSorter
             content.sizeDelta = new Vector2(0, contentH);
             float room = ((RectTransform)root.parent).rect.height - TitleH - SubH - FootH - 40;
             float listH = Mathf.Max(Mathf.Min(contentH, MaxListH, room), 80);
-            listArea.At(1, TitleH + SubH, W - 2, listH);
+            listArea.At(8, TitleH + SubH, W - 16, listH);
             winH = TitleH + SubH + listH + FootH;
             root.sizeDelta = new Vector2(W, winH);
-            root.Find("FootLine")?.GetComponent<RectTransform>()?.At(1, winH - FootH, W - 2, 1);
             root.Find("Hint")?.GetComponent<RectTransform>()?.At(14, winH - FootH, W - 28, FootH);
             root.anchoredPosition = Clamped(root.anchoredPosition);
 
             int hidden = rows.Count(r => r.Hidden);
-            pillText.text = $"<color={Look.Html(Look.Ink)}><b>{hidden}</b></color> hidden";
             // Which scene's setup this is: what you change here changes only there.
-            eyebrow.text = $"{Setup.DisplayName(Setup.SceneOf(HighLogic.LoadedScene)).ToUpperInvariant()}  ·  {rows.Count(r => r.Folder == null)} BUTTONS";
+            int count = rows.Count(r => r.Folder == null);
+            sceneText.text = $"{Setup.DisplayName(Setup.SceneOf(HighLogic.LoadedScene))}: {count} button{(count == 1 ? "" : "s")}{(hidden > 0 ? $", {hidden} hidden" : "")}";
             emptyText.text = rows.Count == 0 ? "No toolbar buttons here." : "";
         }
 
@@ -384,27 +324,23 @@ namespace PhilsToolbarSorter
 
             float w = v.Rt.sizeDelta.x;
             float nameW = w - 64 - 40 - (r.New ? 46 : 0);
-            Ui.Label(Ui.Node(v.Rt, "Name").At(64, 0, nameW, RowH), r.Seen.Name, Look.Body, 14, r.Hidden ? Look.Ink3 : Look.Ink);
+            Ui.Label(Ui.Node(v.Rt, "Name").At(64, 0, nameW, RowH), r.Seen.Name, 14, r.Hidden ? Look.Ink3 : Look.Ink);
             if (r.New)
             {
                 RectTransform tag = Ui.Node(v.Rt, "New").At(64 + nameW + 4, 10, 40, 17);
-                Ui.Box(tag, Look.Round(Color.clear, Look.AmberLine, 4));
-                Ui.Label(Ui.Node(tag, "Text").Stretch(), "NEW", Look.Display, 11, Look.Amber, TextAnchor.MiddleCenter);
+                Ui.Label(Ui.Node(tag, "Text").Stretch(), "New", 12, Look.Accent, TextAlignmentOptions.Center);
             }
 
             ToolbarSorter.Seen seen = r.Seen;
             if (kind == Kind.Member)
             {
                 // In a folder: the arrow takes it out, back onto the bar.
-                buttons.Add(Btn.Make(v.Rt, "Out", w - 34, 3, 30, 30, () => { sorter.TakeOutOfFolder(seen); shownKey = null; })
-                    .Skin(null, Look.Round(Look.Panel, Look.Panel, 6)).Colors(Look.Ink3, Look.Amber, Look.Amber).WithGlyph(Look.TakeOut, 15));
+                buttons.Add(Btn.Make(v.Rt, "Out", w - 34, 3, 30, 30, () => { sorter.TakeOutOfFolder(seen); shownKey = null; }).AsFlat().WithGlyph(Look.TakeOut, 15));
             }
             else
             {
                 bool hide = !r.Hidden;
-                Btn eye = Btn.Make(v.Rt, "Eye", w - 34, 3, 30, 30, () => { sorter.SetHidden(seen, hide); shownKey = null; })
-                    .Skin(null, Look.Round(Look.Panel, Look.Panel, 6)).Colors(Look.Ink2, Look.Amber, Look.Amber)
-                    .WithGlyph(r.Hidden ? Look.EyeSlash : Look.Eye, 18);
+                Btn eye = Btn.Make(v.Rt, "Eye", w - 34, 3, 30, 30, () => { sorter.SetHidden(seen, hide); shownKey = null; }).AsFlat().WithGlyph(r.Hidden ? Look.EyeSlash : Look.Eye, 18);
                 eye.On = r.Hidden;
                 eye.Enabled = !r.Own;        // this window's own button always stays on the bar
                 buttons.Add(eye);
@@ -423,22 +359,17 @@ namespace PhilsToolbarSorter
 
             bool open = expanded.Contains(f.Id);
             string id = f.Id;
-            buttons.Add(Btn.Make(v.Rt, "Expand", 58, 7, 22, 22, () => { if (!expanded.Remove(id)) expanded.Add(id); shownKey = null; })
-                .Skin(null, Look.Round(Look.Panel, Look.Panel, 5)).Colors(Look.Ink2, Look.Ink, Look.Ink)
-                .WithGlyph(open ? Look.ChevronDown : Look.ChevronRight, 12));
+            buttons.Add(Btn.Make(v.Rt, "Expand", 58, 7, 22, 22, () => { if (!expanded.Remove(id)) expanded.Add(id); shownKey = null; }).AsFlat().WithGlyph(open ? Look.ChevronDown : Look.ChevronRight, 12));
             int count = f.Members.Count(m => sorter.Present(m) != null);
             Ui.Label(Ui.Node(v.Rt, "Name").At(84, 0, RowW - 84 - 72, RowH),
-                $"<b>{Escape(f.Name)}</b>  <color={Look.Html(Look.Ink3)}>{count}</color>", Look.Body, 14, r.Hidden ? Look.Ink3 : Look.Ink);
+                $"<b>{Escape(f.Name)}</b>  <color={Look.Html(Look.Ink3)}>{count}</color>", 14, r.Hidden ? Look.Ink3 : Look.Ink);
 
-            Btn edit = Btn.Make(v.Rt, "Edit", RowW - 68, 3, 30, 30, () => ToggleEditing(id))
-                .Skin(null, Look.Round(Look.Panel, Look.Panel, 6)).Colors(Look.Ink2, Look.Amber, Look.Amber).WithGlyph(Look.Pencil, 15);
+            Btn edit = Btn.Make(v.Rt, "Edit", RowW - 68, 3, 30, 30, () => ToggleEditing(id)).AsFlat().WithGlyph(Look.Pencil, 15);
             edit.On = editing == id;
             buttons.Add(edit);
             ToolbarSorter.Seen seen = r.Seen;
             bool hide = !r.Hidden;
-            Btn eye = Btn.Make(v.Rt, "Eye", RowW - 34, 3, 30, 30, () => { sorter.SetHidden(seen, hide); shownKey = null; })
-                .Skin(null, Look.Round(Look.Panel, Look.Panel, 6)).Colors(Look.Ink2, Look.Amber, Look.Amber)
-                .WithGlyph(r.Hidden ? Look.EyeSlash : Look.Eye, 18);
+            Btn eye = Btn.Make(v.Rt, "Eye", RowW - 34, 3, 30, 30, () => { sorter.SetHidden(seen, hide); shownKey = null; }).AsFlat().WithGlyph(r.Hidden ? Look.EyeSlash : Look.Eye, 18);
             eye.On = r.Hidden;
             buttons.Add(eye);
             return v;
@@ -447,7 +378,7 @@ namespace PhilsToolbarSorter
         void MakeEmptyHint(Folder f, float y)
         {
             var v = Shell(null, Kind.EmptyFolder, f, y, EmptyH, Indent);
-            Ui.Label(Ui.Node(v.Rt, "Hint").Stretch(14, 0, 10, 0), "Empty: drag buttons onto the folder", Look.Body, 12, Look.Ink3);
+            Ui.Label(Ui.Node(v.Rt, "Hint").Stretch(14, 0, 10, 0), "Empty: drag buttons onto the folder", 12, Look.Ink3);
         }
 
         // The row's frame: placed, hoverable, draggable (all but an empty folder's hint).
@@ -506,69 +437,42 @@ namespace PhilsToolbarSorter
         {
             float x = Pad + Indent / 2, w = RowW - Indent / 2;
             RectTransform panel = Ui.Node(content, "FolderSettings").At(x, y + 2, w, EditH - 8);
-            Ui.Box(panel, Look.Round(Look.Panel2, Look.Line2, 8), raycast: true);
+            Ui.Box(panel, Look.Well, raycast: true);
 
             // Name.
-            Ui.Label(Ui.Node(panel, "NameLabel").At(12, 8, 60, 28), "NAME", Look.Body, 11, Look.Ink3);
+            Ui.Label(Ui.Node(panel, "NameLabel").At(12, 8, 60, 28), "Name", 13, Look.Ink2);
             RectTransform box = Ui.Node(panel, "Name").At(70, 8, w - 82, 28);
-            box.gameObject.SetActive(false);    // so the field finds its text when it wakes
-            Image boxBg = Ui.Box(box, Look.Round(Look.Void, Look.Line2, 7), raycast: true);
-            Text text = Ui.Label(Ui.Node(box, "Text").Stretch(10, 0, 10, 0), "", Look.Body, 14, Look.Ink);
-            text.supportRichText = false;
-            text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            Text placeholder = Ui.Label(Ui.Node(box, "Placeholder").Stretch(10, 0, 10, 0), "Folder name", Look.Body, 14, Look.Ink3);
-            nameField = box.gameObject.AddComponent<InputField>();
-            nameField.textComponent = text;
-            nameField.placeholder = placeholder;
-            nameField.targetGraphic = boxBg;
-            nameField.transition = Selectable.Transition.None;
-            nameField.lineType = InputField.LineType.SingleLine;
-            nameField.characterLimit = 32;
-            nameField.customCaretColor = true;
-            nameField.caretColor = Look.Amber;
-            nameField.selectionColor = new Color(1f, 0.65f, 0.17f, 0.35f);
-            var nav = nameField.navigation;
-            nav.mode = Navigation.Mode.None;
-            nameField.navigation = nav;
-            nameField.text = f.Name;
+            nameField = Ui.Field(box, f.Name, "Folder name", 32);
             nameField.onEndEdit.AddListener(_ => { CommitName(); shownKey = null; });
-            box.gameObject.SetActive(true);
 
             // Color.
-            Ui.Label(Ui.Node(panel, "ColorLabel").At(12, 42, 60, 28), "COLOR", Look.Body, 11, Look.Ink3);
+            Ui.Label(Ui.Node(panel, "ColorLabel").At(12, 42, 60, 28), "Color", 13, Look.Ink2);
             for (int i = 0; i < Folder.Colors.Length; i++)
             {
                 string c = Folder.Colors[i];
                 bool on = f.Color == c;
-                Btn sw = Btn.Make(panel, "Color" + c, 70 + i * 32, 43, 26, 26, () => { sorter.SetFolder(f, color: c); shownKey = null; })
-                    .Skin(Look.Round(Look.FolderColor(c), on ? Look.Ink : Look.FolderColor(c), 13), Look.Round(Look.FolderColor(c), Look.Ink2, 13));
-                sw.On = on;
+                Btn sw = Btn.Make(panel, "Color" + c, 70 + i * 32, 43, 26, 26, () => { sorter.SetFolder(f, color: c); shownKey = null; }).AsBare();
+                Ui.Box(Ui.Node(sw.Rt, "Swatch").Stretch(3, 3, 3, 3), Look.Round(Look.FolderColor(c), Look.FolderColor(c), 9));
+                if (on) Ui.Box(Ui.Node(sw.Rt, "Chosen").Stretch(), Look.Round(Color.clear, Look.Ink, 12));
                 buttons.Add(sw);
             }
 
             // Opens on hover or on click; delete (asks first, in place).
-            Ui.Label(Ui.Node(panel, "OpensLabel").At(12, 76, 60, 28), "OPENS", Look.Body, 11, Look.Ink3);
-            Sprite segOff = Look.Round(Look.Void, Look.Line, 6), segOn = Look.Round(Look.Panel3, Look.Line2, 6), segHover = Look.Round(Look.Panel3, Look.Panel3, 6);
-            Btn hover = Btn.Make(panel, "Hover", 70, 77, 64, 26, () => { sorter.SetFolder(f, opensOnHover: true); shownKey = null; })
-                .Skin(segOff, segHover, segOn).Colors(Look.Ink2, Look.Ink, Look.Ink).WithLabel("Hover", Look.Body, 13);
+            Ui.Label(Ui.Node(panel, "OpensLabel").At(12, 76, 60, 28), "Opens on", 13, Look.Ink2);
+            Btn hover = Btn.Make(panel, "Hover", 70, 77, 64, 26, () => { sorter.SetFolder(f, opensOnHover: true); shownKey = null; }).WithLabel("Hover", 13);
             hover.On = f.OpensOnHover;
-            Btn click = Btn.Make(panel, "Click", 136, 77, 64, 26, () => { sorter.SetFolder(f, opensOnHover: false); shownKey = null; })
-                .Skin(segOff, segHover, segOn).Colors(Look.Ink2, Look.Ink, Look.Ink).WithLabel("Click", Look.Body, 13);
+            Btn click = Btn.Make(panel, "Click", 136, 77, 64, 26, () => { sorter.SetFolder(f, opensOnHover: false); shownKey = null; }).WithLabel("Click", 13);
             click.On = !f.OpensOnHover;
             buttons.Add(hover);
             buttons.Add(click);
             if (!confirmDelete)
             {
-                buttons.Add(Btn.Make(panel, "Delete", w - 12 - 96, 77, 96, 26, () => { confirmDelete = true; shownKey = null; })
-                    .Skin(Look.Round(Look.Panel2, Look.Line2, 6), Look.Round(Look.Panel3, Look.AmberLine, 6))
-                    .Colors(Look.Ink2, Look.Ink, Look.Ink).WithLabel("Delete folder", Look.Body, 12));
+                buttons.Add(Btn.Make(panel, "Delete", w - 12 - 96, 77, 96, 26, () => { confirmDelete = true; shownKey = null; }).WithLabel("Delete folder", 12));
             }
             else
             {
-                Ui.Label(Ui.Node(panel, "Sure").At(w - 12 - 150 - 64, 77, 60, 26), "Delete?", Look.Body, 12, Look.Ink2, TextAnchor.MiddleRight);
-                buttons.Add(Btn.Make(panel, "Keep", w - 12 - 150, 77, 70, 26, () => { confirmDelete = false; shownKey = null; })
-                    .Skin(Look.Round(Look.Panel2, Look.Line2, 6), Look.Round(Look.Panel3, Look.Line2, 6))
-                    .Colors(Look.Ink2, Look.Ink, Look.Ink).WithLabel("Keep", Look.Body, 12));
+                Ui.Label(Ui.Node(panel, "Sure").At(w - 12 - 150 - 64, 77, 60, 26), "Delete?", 12, Look.Ink2, TextAlignmentOptions.Right);
+                buttons.Add(Btn.Make(panel, "Keep", w - 12 - 150, 77, 70, 26, () => { confirmDelete = false; shownKey = null; }).WithLabel("Keep", 12));
                 buttons.Add(Btn.Make(panel, "DeleteNow", w - 12 - 76, 77, 76, 26, () =>
                     {
                         editing = null;
@@ -576,9 +480,7 @@ namespace PhilsToolbarSorter
                         expanded.Remove(f.Id);
                         sorter.DeleteFolder(f);
                         shownKey = null;
-                    })
-                    .Skin(Look.Round(Look.Amber, Look.Amber, 6), Look.Round(Look.AmberHover, Look.AmberHover, 6))
-                    .Colors(Look.AmberInk, Look.AmberInk, Look.AmberInk).WithLabel("Delete", Look.Display, 13, FontStyle.Bold));
+                    }).WithLabel("Delete", 12));
             }
         }
 
@@ -591,8 +493,8 @@ namespace PhilsToolbarSorter
             dragging = v;
             target = null;
             // The row being moved floats with the pointer; a line (or a lit folder) shows where it will land.
-            ghost = Ui.Node(root, "Moving").At(Pad, 0, RowW, RowH);
-            Ui.Box(ghost, Look.Round(Look.Panel3, Look.AmberLine, 7));
+            ghost = Ui.Node(root, "Moving").At(8 + Pad, 0, RowW, RowH);
+            Ui.Box(ghost, Look.Solid);
             Ui.Picture(Ui.Node(ghost, "Grip").At(6, 10, 12, 16), Look.Grip, Look.Ink2);
             RectTransform tile = Ui.Node(ghost, "Tile").At(24, 3, 31, 30);
             Ui.Box(tile, Look.Round(Look.KspButton, Look.KspButton, 4));
@@ -600,12 +502,12 @@ namespace PhilsToolbarSorter
                 Ui.Picture(Ui.Node(tile, "Folder").At(5, 5, 21, 20), Look.FolderGlyph, Look.FolderColor(v.Folder.Color));
             else
                 Picture.Of(v.Row.Seen.Button, tile).Refresh(1f);
-            Ui.Label(Ui.Node(ghost, "Name").At(64, 0, RowW - 110, RowH), v.Kind == Kind.Folder ? v.Folder.Name : v.Row.Seen.Name, Look.Body, 14, Look.Ink);
+            Ui.Label(Ui.Node(ghost, "Name").At(64, 0, RowW - 110, RowH), v.Kind == Kind.Folder ? v.Folder.Name : v.Row.Seen.Name, 14, Look.Ink);
             CanvasGroup cg = ghost.gameObject.AddComponent<CanvasGroup>();
             cg.blocksRaycasts = false;
             ghost.SetAsLastSibling();
             dropLine = Ui.Node(content, "DropLine").At(Pad + 4, 0, RowW - 8, 2);
-            Ui.Solid(dropLine, Look.Amber);
+            Ui.Solid(dropLine, Look.Accent);
             foreach (Graphic g in v.Rt.GetComponentsInChildren<Graphic>()) g.CrossFadeAlpha(0.35f, 0, true);
             Dragging(pointer, autoScroll: false);
         }
@@ -615,7 +517,7 @@ namespace PhilsToolbarSorter
             if (dragging == null || root == null) return;
             Camera cam = UiCamera();
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(root, pointer, cam, out Vector2 p))
-                ghost.At(Pad, Mathf.Clamp(winH / 2 - p.y - RowH / 2, TitleH, winH - FootH - RowH), RowW, RowH);
+                ghost.At(8 + Pad, Mathf.Clamp(winH / 2 - p.y - RowH / 2, TitleH, winH - FootH - RowH), RowW, RowH);
 
             // Keep scrolling while the pointer rests near the top or bottom of the list.
             if (autoScroll && RectTransformUtility.ScreenPointToLocalPointInRectangle(viewport, pointer, cam, out Vector2 vp))
@@ -726,7 +628,7 @@ namespace PhilsToolbarSorter
                 var go = new GameObject("PhilsToolbarSorterRing", typeof(RectTransform));
                 ring = (RectTransform)go.transform;
                 Image img = go.AddComponent<Image>();
-                img.sprite = Look.Round(Look.Fade(Look.Amber, 0.15f), Look.Amber, 6);
+                img.sprite = Look.Round(Look.Fade(Look.Accent, 0.15f), Look.Accent, 6);
                 img.type = Image.Type.Sliced;
                 img.raycastTarget = false;
                 go.AddComponent<LayoutElement>().ignoreLayout = true;
