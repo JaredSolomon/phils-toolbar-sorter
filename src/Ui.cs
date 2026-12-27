@@ -228,6 +228,32 @@ namespace PhilsToolbarSorter
         }
     }
 
+    // Where a window was, clicks stay blocked for a third of a second after it closes. The second half of a double click, or a click made while KSP was
+    // busy saving, would otherwise land on the ship. Long frames count as short ones, since
+    // the clicks made during one all arrive after it.
+    public class Linger : MonoBehaviour
+    {
+        float left = 0.35f;
+        void LateUpdate()
+        {
+            left -= Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            if (left <= 0 && !Input.GetMouseButton(0) && !Input.GetMouseButtonUp(0)) Destroy(gameObject);
+        }
+
+        // Leaves an unseen sheet where `window` is.
+        public static void Behind(RectTransform window)
+        {
+            RectTransform rt = Ui.Node(window.parent, "PhilsToolbarSorterLinger");
+            rt.anchorMin = window.anchorMin;
+            rt.anchorMax = window.anchorMax;
+            rt.pivot = window.pivot;
+            rt.anchoredPosition = window.anchoredPosition;
+            rt.sizeDelta = window.sizeDelta;
+            Ui.Solid(rt, Color.clear, raycast: true);
+            rt.gameObject.AddComponent<Linger>();
+        }
+    }
+
     // Tells its owner when the pointer goes over it or leaves. Unity sends these
     // to every parent of the hovered object, so it also sees children's hovers.
     public class HoverRelay : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler

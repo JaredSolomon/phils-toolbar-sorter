@@ -2,6 +2,7 @@
 
 ## Fork, unreleased
 
+- A double click on the window's close button no longer picks up the part behind it.
 - The Toolbar Sorter window and the folder strips use KSP's own graphics, font and text colors, so they look like other KSP windows and
   follow UI themes such as ZTheme.
 - Plainer: no banner title bars, count badges or all-capitals labels. Every function is still there.

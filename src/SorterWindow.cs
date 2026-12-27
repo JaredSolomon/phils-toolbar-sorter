@@ -126,6 +126,7 @@ namespace PhilsToolbarSorter
             if (root != null)
             {
                 sorter.Setup.SetWindowPosition(root.anchoredPosition);
+                Linger.Behind(root);
                 UnityEngine.Object.Destroy(root.gameObject);
             }
             root = null;
@@ -668,7 +669,8 @@ namespace PhilsToolbarSorter
 
         void SetLock(bool want)
         {
-            if (want == locked) return;
+            // Checked against KSP's own record, so a lock another mod cleared is put back.
+            if (want == locked && (!want || InputLockManager.GetControlLock(LockId) != ControlTypes.None)) return;
             if (want) InputLockManager.SetControlLock(WindowLock, LockId);
             else InputLockManager.RemoveControlLock(LockId);
             locked = want;
@@ -677,7 +679,7 @@ namespace PhilsToolbarSorter
         // While typing a folder's name, keys don't reach the game.
         void SetTypingLock(bool want)
         {
-            if (want == typingLocked) return;
+            if (want == typingLocked && (!want || InputLockManager.GetControlLock(TypingLockId) != ControlTypes.None)) return;
             if (want) InputLockManager.SetControlLock(ControlTypes.KEYBOARDINPUT, TypingLockId);
             else InputLockManager.RemoveControlLock(TypingLockId);
             typingLocked = want;
